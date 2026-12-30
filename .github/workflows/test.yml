@@ -1,0 +1,19 @@
+name: Test Runner
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: [self-hosted, linux, cfuentes]
+    timeout-minutes: 2
+
+    steps:
+      - name: Verificar runner
+        run: |
+          echo "$RUNNER_NAME"
+          hostname
+          whoami
