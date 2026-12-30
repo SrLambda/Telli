@@ -56,7 +56,9 @@ No se instala SSH ni VPN con este despliegue.
 ## Despliegue manual desde GitHub Actions
 
 El workflow Telli - Desplegar servidor ejecuta primero CI en GitHub. Después usa
-un runner Linux dedicado al repositorio en 192.168.88.245/24. El usuario del
+el runner Linux `cfuentes` en 192.168.88.245/24. En Settings → Actions → Runners,
+asigna la etiqueta personalizada `cfuentes` únicamente a ese runner y conserva
+`self-hosted` y `linux`. Sin esa etiqueta el trabajo queda en cola. El usuario del
 servicio necesita Docker con Compose, Bash, ip, curl y OpenSSL. Restringe el
 entorno production a main en GitHub y limita quién puede modificar los workflows.
 El runner con acceso a Docker tiene privilegios sobre el servidor.
