@@ -5,25 +5,21 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
-    inputs:
-      validar_en_servidor:
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 jobs:
   validar:
-    # Solo el despliegue manual de main solicita el servidor de producción.
+    # Solo push y ejecución manual en main del repositorio original usan producción.
     runs-on: >-
-      ${{ fromJSON(inputs.validar_en_servidor && github.event_name == 'workflow_dispatch' &&
+      ${{ fromJSON((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
           github.ref == 'refs/heads/main' && github.repository == 'SrLambda/Telli' &&
           '["self-hosted","linux","cfuentes"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 20
     steps:
       - name: Verificar runner y herramientas de validación
-        if: inputs.validar_en_servidor
+        if: runner.environment == 'self-hosted'
         run: |
           test "$RUNNER_NAME" = cfuentes || { echo "::error::Runner inesperado"; exit 1; }
           for tool in python3 g++ docker; do

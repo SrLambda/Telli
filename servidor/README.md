@@ -61,8 +61,10 @@ asigna la etiqueta personalizada `cfuentes` únicamente a ese runner y conserva
 `self-hosted` y `linux`. Sin esa etiqueta el trabajo queda en cola. El usuario del
 servicio necesita Python 3, g++, Docker con Compose, Bash, ip, curl y OpenSSL. Restringe el
 entorno production a main en GitHub y limita quién puede modificar los workflows.
-El runner con acceso a Docker tiene privilegios sobre el servidor. La CI independiente
-de push y pull request sigue en ubuntu-latest.
+El runner con acceso a Docker tiene privilegios sobre el servidor. La CI de pushes y
+ejecuciones manuales en main usa cfuentes. Las pull requests y las ejecuciones
+manuales de otras ramas usan ubuntu-latest. Protege main y limita quién puede
+escribir en esa rama. Un push valida el código sin desplegarlo.
 
 En Settings → Environments → production define la variable MQTT_BIND con
 192.168.88.245 y el secreto CLOUDFLARE_TUNNEL_TOKEN con el token del túnel.
