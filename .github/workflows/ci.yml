@@ -12,10 +12,7 @@ permissions:
 jobs:
   validar:
     # Solo push y ejecución manual en main del repositorio original usan producción.
-    runs-on: >-
-      ${{ fromJSON((github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-          github.ref == 'refs/heads/main' && github.repository == 'SrLambda/Telli' &&
-          '["self-hosted","linux","cfuentes"]' || '["ubuntu-latest"]') }}
+    runs-on: [self-hosted, linux, cfuentes]
     timeout-minutes: 20
     steps:
       - name: Verificar runner y herramientas de validación
