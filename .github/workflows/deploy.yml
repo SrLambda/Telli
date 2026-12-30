@@ -18,6 +18,8 @@ jobs:
   pruebas:
     if: github.ref == 'refs/heads/main' && github.repository == 'SrLambda/Telli'
     uses: ./.github/workflows/ci.yml
+    with:
+      validar_en_servidor: true
   desplegar:
     needs: pruebas
     runs-on: [self-hosted, linux, cfuentes]

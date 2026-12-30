@@ -55,13 +55,14 @@ No se instala SSH ni VPN con este despliegue.
 
 ## Despliegue manual desde GitHub Actions
 
-El workflow Telli - Desplegar servidor ejecuta primero CI en GitHub. Después usa
+El workflow Telli - Desplegar servidor ejecuta la validación y el despliegue en
 el runner Linux `cfuentes` en 192.168.88.245/24. En Settings → Actions → Runners,
 asigna la etiqueta personalizada `cfuentes` únicamente a ese runner y conserva
 `self-hosted` y `linux`. Sin esa etiqueta el trabajo queda en cola. El usuario del
-servicio necesita Docker con Compose, Bash, ip, curl y OpenSSL. Restringe el
+servicio necesita Python 3, g++, Docker con Compose, Bash, ip, curl y OpenSSL. Restringe el
 entorno production a main en GitHub y limita quién puede modificar los workflows.
-El runner con acceso a Docker tiene privilegios sobre el servidor.
+El runner con acceso a Docker tiene privilegios sobre el servidor. La CI independiente
+de push y pull request sigue en ubuntu-latest.
 
 En Settings → Environments → production define la variable MQTT_BIND con
 192.168.88.245 y el secreto CLOUDFLARE_TUNNEL_TOKEN con el token del túnel.
