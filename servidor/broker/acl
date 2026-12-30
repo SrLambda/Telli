@@ -1,0 +1,5 @@
+user esp32
+topic write telly/habitat/esp32-01/telemetria
+
+user api
+topic read telly/habitat/esp32-01/telemetria

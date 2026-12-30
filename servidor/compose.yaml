@@ -1,0 +1,53 @@
+name: telly
+services:
+  broker:
+    image: eclipse-mosquitto:2.0
+    user: "0:0"
+    restart: unless-stopped
+    ports:
+      - "${MQTT_BIND:-127.0.0.1}:1883:1883"
+    volumes:
+      - ./broker:/config:ro
+      - ./secrets:/keys:ro
+    tmpfs:
+      - /auth
+    entrypoint: ["/bin/sh", "/config/start.sh"]
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on: [broker]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./datos:/data
+      - ./secrets/api:/key:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  panel:
+    profiles: [remoto]
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on: [api]
+    volumes:
+      - ./panel.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [default, tunel]
+  cloudflared:
+    profiles: [remoto]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    depends_on: [panel]
+    command: tunnel --no-autoupdate run --token-file /run/token
+    user: "${TUNNEL_UID:-65532}:65532"
+    volumes:
+      - type: bind
+        source: .tunel/token
+        target: /run/token
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [tunel]
+networks:
+  tunel: {}

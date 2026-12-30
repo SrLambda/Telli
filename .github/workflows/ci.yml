@@ -1,0 +1,30 @@
+name: Telli CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Comprobar scripts y Compose
+        run: |
+          python3 -m py_compile conectar.py servidor/api/main.py
+          for script in preparar-dht11.sh servidor/*.sh; do bash -n "$script"; done
+          sh -n servidor/broker/start.sh
+          docker compose -f servidor/compose.yaml config -q
+          docker compose -f servidor/compose.yaml --profile remoto config -q
+      - name: Probar registro del monitor autónomo
+        run: |
+          g++ -std=c++17 pruebas/registro.cpp -o "$RUNNER_TEMP/registro"
+          "$RUNNER_TEMP/registro"
+      - name: Construir imagen de FastAPI
+        run: docker build -t telli-api:ci servidor/api

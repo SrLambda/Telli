@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telli · Hábitat</title>
+<style>
+body{margin:8vh auto;padding:0 5%;max-width:760px;background:#102823;color:#ebf7ee;font:17px system-ui}
+header,section{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{color:#9ce1bd;letter-spacing:.1em}h1{font-weight:500}
+article{flex:1;background:#1b3b33;padding:4%;border-radius:18px}
+strong{display:block;font-size:clamp(24px,5vw,48px);margin-top:12px}
+table{width:100%;text-align:right;border-collapse:collapse}td,th{padding:12px 0;border-bottom:1px solid #36564b}
+td:first-child,th:first-child{text-align:left}p{color:#ffda99}
+</style>
+<header><b>TELLI</b> ESP32 · 01</header><h1>Ambiente del hábitat</h1>
+<section><article>Temperatura<strong id="temp">—</strong></article>
+<article>Humedad<strong id="hum">—</strong></article></section>
+<p id="estado">Conectando…</p>
+<table><thead><tr><th>Recepción local</th><th>°C</th><th>HR %</th></tr></thead><tbody></tbody></table>
+<script>
+const el=s=>document.querySelector(s);
+async function actualizar(){
+ let t='—',h='—',estado='Servidor sin conexión';
+ try{
+  const {datos,mqtt,ahora}=await (await fetch('/lecturas',{cache:'no-store',signal:AbortSignal.timeout(4500)})).json();
+  const a=datos[0];
+  estado=!mqtt?'MQTT desconectado':!a?'MQTT conectado · Esperando al sensor':
+    ahora-a.recibido>30?'Sin datos recientes':'Última lectura hace '+(ahora-a.recibido)+' s';
+  if(mqtt && a && ahora-a.recibido<=30){t=a.temperatura+' °C';h=a.humedad+' %'}
+  const tabla=el('tbody');tabla.replaceChildren();
+  for(const d of datos){
+   const fila=tabla.insertRow();
+   for(const v of [new Date(d.recibido*1000).toLocaleString(),d.temperatura,d.humedad])
+    fila.insertCell().textContent=v;
+  }
+ }catch{}
+ el('#temp').textContent=t;el('#hum').textContent=h;el('#estado').textContent=estado;
+ setTimeout(actualizar,5000);
+}
+actualizar();
+</script></html>
