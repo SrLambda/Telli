@@ -52,3 +52,51 @@ No se instala SSH ni VPN con este despliegue.
    Para detener todo usa `docker compose --profile remoto down`. Para arrancar
    de nuevo ejecuta `bash tunel.sh` con el mismo usuario. Al migrar, detén el
    conector antiguo y protege .tunel como las claves del broker.
+
+## Despliegue manual desde GitHub Actions
+
+El workflow Telli - Desplegar servidor ejecuta primero CI en GitHub. Después usa
+un runner Linux dedicado al repositorio en 192.168.88.245/24. El usuario del
+servicio necesita Docker con Compose, Bash, ip, curl y OpenSSL. Restringe el
+entorno production a main en GitHub y limita quién puede modificar los workflows.
+El runner con acceso a Docker tiene privilegios sobre el servidor.
+
+En Settings → Environments → production define la variable MQTT_BIND con
+192.168.88.245 y el secreto CLOUDFLARE_TUNNEL_TOKEN con el token del túnel.
+
+Antes del primer despliegue,
+copia por SSH el archivo local servidor/secrets/esp32 a
+~/telli-produccion/secrets/esp32 del usuario del runner con permisos 600.
+Crea el directorio con permisos 700. El despliegue se detiene si falta la clave
+de la placa. La clave de la API se genera en el servidor si no existe.
+El historial SQLite empieza vacío. No copies una base activa sin una copia
+consistente. El usuario del runner debe conservar el mismo HOME entre ejecuciones.
+
+En Actions elige Telli - Desplegar servidor, Run workflow y main.
+El proyecto Compose telli-produccion guarda datos y claves fuera del checkout,
+en ~/telli-produccion. Publica MQTT en la IP LAN y la API en 127.0.0.1:8080.
+El trabajo comprueba /health y /lecturas. No cambia la placa.
+Deja activar_tunel desmarcado para mantener Cloudflare sin cambios. Tras detener
+el conector antiguo, vuelve a ejecutar el workflow con la opción marcada para
+instalar o renovar el token en .tunel/token (600) y arrancar el conector.
+Comprueba la autenticación en una ventana privada y verifica las lecturas.
+La migración del historial, el cambio del broker en el firmware y el traslado
+del túnel se hacen por separado. Evita conectar el túnel nuevo mientras el
+anterior siga activo para no repartir las visitas entre dos bases distintas.
+
+### Primera migración a telli@192.168.88.245
+
+Desde la raíz del proyecto, verifica primero el acceso SSH del usuario telli y que
+Docker funcione para ese usuario. Publica el workflow antes de detener el servicio.
+En lugar de copiar la clave manualmente, ejecuta los dos comandos siguientes para
+trasladar también el historial. La captura se interrumpe hasta reprogramar la placa.
+
+```bash
+docker compose -f servidor/compose.yaml --profile remoto down
+bash servidor/migrar.sh
+```
+
+El script usa SSH y conserva los originales. Si ya existe la clave o la base
+en destino, se detiene. Tras desplegar desde main con activar_tunel, ejecuta
+`python conectar.py --broker 192.168.88.245` con el ESP32 conectado al PC.
+Este modo omite Docker local. Verifica que se reciban lecturas nuevas.

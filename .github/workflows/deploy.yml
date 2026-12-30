@@ -1,0 +1,38 @@
+name: Telli - Desplegar servidor
+on:
+  workflow_dispatch:
+    inputs:
+      activar_tunel:
+        description: Activar o actualizar Cloudflare después de detener el conector anterior
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telli-produccion
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    if: github.ref == 'refs/heads/main' && github.repository == 'SrLambda/Telli'
+    uses: ./.github/workflows/ci.yml
+  desplegar:
+    needs: pruebas
+    runs-on: [self-hosted, linux]
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Desplegar y verificar MQTT y API
+        env:
+          MQTT_BIND: ${{ vars.MQTT_BIND }}
+        run: bash servidor/desplegar.sh
+      - name: Activar o actualizar el túnel
+        if: inputs.activar_tunel
+        env:
+          CLOUDFLARE_TUNNEL_TOKEN: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
+        run: bash "$HOME/telli-produccion/tunel.sh" production
